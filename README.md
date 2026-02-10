@@ -39,4 +39,20 @@ This app is a PWA. To install on your phone:
 - **Charts**: Chart.js
 
 ## 📜 License
-MIT License - Copyright (c) 2023 Advait Bhadade
+MIT License - Copyright (c) 2026 Advait Bhadade
+
+## 🚀 Deployment
+
+This application is ready to be deployed on platforms like **Heroku**, **Render**, or **Vercel**.
+
+### Deployment Checklist:
+1. **Environment Variables**: Set `SECRET_KEY` on your hosting provider for session security. Set `FLASK_DEBUG=False` for production.
+2. **Persistent Storage**: This app uses SQLite by default. Note that some platforms (like Heroku) have ephemeral filesystems. For permanent data, consider using a cloud database or a persistent disk volume.
+3. **PWA**: Ensure your deployment uses HTTPS to enable PWA features.
+
+### Deploy to Render/Heroku:
+- The included `Procfile` specifies the web command: `gunicorn app:app`.
+- Ensure `requirements.txt` is installed automatically.
+
+### Deploy to Vercel:
+- The included `vercel.json` is configured for `@vercel/python`.

@@ -1938,7 +1938,7 @@ async function checkUserStatus() {
 }
 
 function openAuthOverlay() {
-    document.getElementById('authOverlay').style.display = 'flex';
+    console.log("Auth overlay requested but disabled.");
 }
 
 function toggleAuthForm(mode) {
@@ -2006,9 +2006,7 @@ async function logout() {
 const originalFetch = window.fetch;
 window.fetch = async (...args) => {
     const response = await originalFetch(...args);
-    if (response.status === 401) {
-        openAuthOverlay();
-    }
+    // 401 should not happen with auto-login, but if it does, we don't show overlay
     return response;
 };
 
@@ -2231,16 +2229,13 @@ window.onload = async () => {
     }
 
     const status = await checkUserStatus();
-    if (status.logged_in) {
-        await initCurrency();
-        await loadClients(); // This also populates the selector
-        loadSummary();
-        loadTransactions(); // Dashboard Widget
-        loadAccountDropdowns();
-        initChart();
-    } else {
-        openAuthOverlay();
-    }
+    // Always proceed as if logged in
+    await initCurrency();
+    await loadClients(); // This also populates the selector
+    loadSummary();
+    loadTransactions(); // Dashboard Widget
+    loadAccountDropdowns();
+    initChart();
 };
 // Mobile Sidebar Toggle
 function toggleSidebar() {

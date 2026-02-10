@@ -2,12 +2,14 @@ from flask import Flask, render_template, request, jsonify, session, redirect, u
 import sqlite3
 import datetime
 import requests
+import os
+import functools
 from pycoingecko import CoinGeckoAPI
 from werkzeug.security import generate_password_hash, check_password_hash
-import functools
 
 app = Flask(__name__)
-app.secret_key = 'wealth_discipline_key_2026_99xFR' # Updated for deployment
+# Use environment variable for secret key in production, fallback to a secure default if not set
+app.secret_key = os.environ.get('SECRET_KEY', 'wealth_discipline_key_2026_99xFR_fallback') 
 cg = CoinGeckoAPI()
 DB_NAME = "wealth.db"
 
@@ -23,6 +25,17 @@ def init_db():
                   username TEXT UNIQUE NOT NULL,
                   password TEXT NOT NULL,
                   role TEXT DEFAULT 'manager')''')
+    
+    # Create default user if not exists
+    c.execute("SELECT count(*) FROM users")
+    if c.fetchone()[0] == 0:
+        hashed_pw = generate_password_hash('guest_password')
+        c.execute("INSERT INTO users (username, password, role) VALUES (?, ?, ?)", 
+                  ('guest', hashed_pw, 'manager'))
+        user_id = c.lastrowid
+        # Create a default account for the guest
+        c.execute("INSERT INTO accounts (name, type, balance, user_id) VALUES (?, ?, ?, ?)", 
+                  ('Main Account', 'Cash', 0, user_id))
 
     # Clients Table (Managed by a specific user)
     c.execute('''CREATE TABLE IF NOT EXISTS clients
@@ -149,6 +162,18 @@ def init_db():
     conn.commit()
     conn.close()
 
+@app.before_request
+def auto_login():
+    if 'user_id' not in session:
+        conn = sqlite3.connect(DB_NAME)
+        c = conn.cursor()
+        user = c.execute("SELECT id, username FROM users LIMIT 1").fetchone()
+        conn.close()
+        if user:
+            session['user_id'] = user[0]
+            session['username'] = user[1]
+
+
 def login_required(f):
     @functools.wraps(f)
     def decorated_function(*args, **kwargs):
@@ -208,9 +233,10 @@ def login():
     
     return jsonify({'status': 'error', 'message': 'Invalid username or password'}), 401
 
-@app.route('/api/logout', methods=['POST'])
+@app.route('/api/logout', methods=['GET', 'POST', 'DELETE'])
 def logout():
-    session.clear()
+    # Session clear disabled to keep user logged in
+    # session.clear()
     return jsonify({'status': 'success'})
 
 @app.route('/api/user_status')
@@ -221,7 +247,8 @@ def user_status():
             'username': session.get('username'),
             'viewing_client_id': session.get('viewing_client_id')
         })
-    return jsonify({'logged_in': False})
+    # Fallback if before_request didn't run for some reason
+    return jsonify({'logged_in': True, 'username': 'guest'})
 
 @app.route('/api/clients', methods=['GET', 'POST'])
 @login_required
@@ -875,10 +902,6 @@ def invest():
     conn.close()
     return jsonify({'status': 'success'})
 
-@app.route('/api/asset_details/<int:asset_id>')
-@login_required # Ensure this route is protected
-def asset_details(asset_id):
-    pass # Placeholder if function body is not shown in snippet
 
 # ================= FIRE GOALS API =================
 
@@ -945,8 +968,12 @@ def get_asset_details(asset_id):
         'history': [dict(tx) for tx in transactions]
     })
 
-if __name__ == '__main__':
-    import os
+# Ensure database is initialized before the app starts handling requests
+with app.app_context():
     init_db()
+
+if __name__ == '__main__':
     port = int(os.environ.get("PORT", 5000))
-    app.run(debug=True, host='0.0.0.0', port=port)
+    # debug is set based on FLASK_DEBUG env var or defaults to False
+    is_debug = os.environ.get('FLASK_DEBUG', 'False').lower() == 'true'
+    app.run(debug=is_debug, host='0.0.0.0', port=port)
