@@ -1,0 +1,493 @@
+:root {
+    --bg-color: #0d0d12;
+    --card-bg: #1a1a24;
+    --primary: #00e5ff;
+    --accent: #7c4dff;
+    --text-main: #ffffff;
+    --text-muted: #a0a0b0;
+    --success: #00ff9d;
+    --danger: #ff4d4d;
+    --font-family: 'Inter', sans-serif;
+}
+
+* {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+}
+
+body {
+    background-color: var(--bg-color);
+    color: var(--text-main);
+    font-family: var(--font-family);
+    display: flex;
+    min-height: 100vh;
+}
+
+/* Sidebar */
+.sidebar {
+    width: 250px;
+    background: var(--card-bg);
+    padding: 2rem;
+    display: flex;
+    flex-direction: column;
+    border-right: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.logo {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin-bottom: 3rem;
+    background: linear-gradient(45deg, var(--primary), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+}
+
+.nav-link {
+    color: var(--text-muted);
+    text-decoration: none;
+    padding: 1rem;
+    margin-bottom: 0.5rem;
+    border-radius: 8px;
+    transition: all 0.3s ease;
+}
+
+.nav-link:hover,
+.nav-link.active {
+    background: rgba(255, 255, 255, 0.05);
+    color: var(--text-main);
+}
+
+/* Main Content */
+.main-content {
+    flex: 1;
+    padding: 2rem;
+    overflow-y: auto;
+}
+
+.header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 2rem;
+}
+
+.btn {
+    background: var(--primary);
+    color: #000;
+    border: none;
+    padding: 0.8rem 1.5rem;
+    border-radius: 8px;
+    font-weight: 600;
+    cursor: pointer;
+    transition: transform 0.2s;
+    position: relative;
+    z-index: 10;
+}
+
+.btn:hover {
+    transform: scale(1.05);
+}
+
+/* Dashboard Grid */
+.grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+    gap: 1.5rem;
+    margin-bottom: 2rem;
+}
+
+.card {
+    background: var(--card-bg);
+    padding: 1.5rem;
+    border-radius: 16px;
+    border: 1px solid rgba(255, 255, 255, 0.05);
+    position: relative;
+    overflow: hidden;
+}
+
+.card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 4px;
+    background: linear-gradient(90deg, var(--primary), var(--accent));
+}
+
+.card h3 {
+    font-size: 0.9rem;
+    color: var(--text-muted);
+    margin-bottom: 0.5rem;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+.card .value {
+    font-size: 2rem;
+    font-weight: 700;
+}
+
+.trend {
+    font-size: 0.8rem;
+    color: var(--success);
+    margin-top: 0.5rem;
+}
+
+.trend.down {
+    color: var(--danger);
+}
+
+/* Quick Expense Grid */
+.quick-expense-grid {
+    display: grid;
+    grid-template-columns: 2fr 1fr 1.5fr 1.5fr auto;
+    gap: 1rem;
+    align-items: end;
+}
+
+@media (max-width: 900px) {
+    .quick-expense-grid {
+        grid-template-columns: 1fr 1fr;
+        /* 2 columns on tablet */
+    }
+
+    .quick-expense-grid button {
+        grid-column: span 2;
+    }
+}
+
+@media (max-width: 600px) {
+    .quick-expense-grid {
+        grid-template-columns: 1fr;
+        /* Stack on mobile */
+        gap: 0.5rem;
+    }
+
+    .quick-expense-grid button {
+        grid-column: span 1;
+        width: 100%;
+        margin-top: 0.5rem;
+    }
+}
+
+/* Transactions Table */
+.recent-transactions {
+    background: var(--card-bg);
+    border-radius: 16px;
+    padding: 1.5rem;
+}
+
+.table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 1rem;
+}
+
+.table th {
+    text-align: left;
+    color: var(--text-muted);
+    padding-bottom: 1rem;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.table td {
+    padding: 1rem 0;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.amount {
+    font-weight: 600;
+}
+
+.amount.income {
+    color: var(--success);
+}
+
+.amount.expense {
+    color: var(--danger);
+}
+
+.amount.critical_expense {
+    color: #ffa600;
+}
+
+.amount.saving {
+    color: var(--accent);
+}
+
+.amount.sip {
+    color: var(--primary);
+}
+
+/* Crypto Ticker */
+.crypto-list {
+    display: flex;
+    gap: 1rem;
+    overflow-x: auto;
+    padding-bottom: 1rem;
+}
+
+.crypto-item {
+    background: rgba(255, 255, 255, 0.03);
+    padding: 1rem;
+    border-radius: 12px;
+    min-width: 150px;
+}
+
+.crypto-id {
+    text-transform: capitalize;
+    font-weight: bold;
+}
+
+.crypto-price {
+    font-size: 1.2rem;
+    margin: 0.5rem 0;
+}
+
+.crypto-change {
+    font-size: 0.8rem;
+}
+
+/* Modals */
+.modal {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    background: rgba(0, 0, 0, 0.85);
+    display: none;
+    justify-content: center;
+    align-items: center;
+    backdrop-filter: blur(8px);
+    overflow-y: auto;
+    z-index: 5000;
+}
+
+.modal-content {
+    background: var(--card-bg);
+    padding: 2rem;
+    border-radius: 16px;
+    width: 400px;
+    max-width: 90vw;
+    /* Removed fixed max-height to allow content execution */
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    margin: 2rem auto;
+    /* Add margin for scroll */
+}
+
+.form-group {
+    margin-bottom: 1rem;
+}
+
+.form-group label {
+    display: block;
+    margin-bottom: 0.5rem;
+    color: var(--text-muted);
+}
+
+.form-group input,
+.form-group select {
+    width: 100%;
+    padding: 0.8rem;
+    background: rgba(0, 0, 0, 0.3);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: white;
+    border-radius: 8px;
+}
+
+.close {
+    float: right;
+    cursor: pointer;
+    font-size: 1.5rem;
+}
+
+/* Mobile Responsiveness */
+.mobile-header {
+    display: none;
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    background: var(--card-bg);
+    padding: 1rem 1.5rem;
+    z-index: 1000;
+    justify-content: space-between;
+    align-items: center;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+}
+
+.mobile-toggle {
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+    background: none;
+    border: none;
+    cursor: pointer;
+    padding: 5px;
+}
+
+.mobile-toggle .bar {
+    width: 25px;
+    height: 3px;
+    background: var(--primary);
+    border-radius: 2px;
+}
+
+@media (max-width: 992px) {
+    body {
+        flex-direction: column;
+        overflow-x: hidden;
+        /* Prevent horizontal scroll */
+    }
+
+    .sidebar {
+        position: fixed;
+        left: -100%;
+        top: 0;
+        width: 280px;
+        height: 100%;
+        z-index: 2000;
+        transition: 0.3s ease-all;
+        box-shadow: 10px 0 30px rgba(0, 0, 0, 0.5);
+    }
+
+    .sidebar.active {
+        left: 0;
+    }
+
+    .mobile-header {
+        display: flex;
+        height: 60px;
+        /* Fixed height for reference */
+    }
+
+    .main-content {
+        padding: 5rem 1rem 2rem 1rem;
+        /* Ensure top padding clears the fixed header (60px + buffer) */
+        width: 100%;
+    }
+
+    /* Dashboard Header Container */
+    .header {
+        flex-direction: column;
+        gap: 1rem;
+        align-items: stretch;
+        margin-bottom: 2rem;
+    }
+
+    /* Action Buttons Container */
+    #header-actions {
+        flex-wrap: wrap;
+        width: 100%;
+        gap: 0.8rem;
+        justify-content: stretch;
+    }
+
+    /* Make buttons full width or 2-column on mobile */
+    #header-actions .btn,
+    #header-actions select {
+        flex: 1 1 45%;
+        /* Grow, shrink, start at 45% */
+        min-width: 140px;
+        text-align: center;
+        padding: 0.8rem;
+        font-size: 0.9rem;
+        white-space: nowrap;
+    }
+}
+
+@media (max-width: 600px) {
+    .grid {
+        grid-template-columns: 1fr;
+    }
+
+    .card {
+        padding: 1rem;
+    }
+
+    .card .value {
+        font-size: 1.6rem;
+    }
+
+    .logo {
+        font-size: 1.2rem;
+    }
+
+    .modal {
+        align-items: flex-start;
+        /* Align top for scroll */
+        padding-top: 80px;
+        /* Start BELOW the 60px fixed header */
+        padding-left: 0;
+        padding-right: 0;
+    }
+
+    .modal-content {
+        padding: 1.5rem;
+        width: 100%;
+        margin: 0;
+        border-radius: 20px 20px 0 0;
+        /* Clearer sheet style */
+        min-height: calc(100vh - 80px);
+        /* Fill remaining height */
+        border-bottom: none;
+        box-shadow: 0 -5px 20px rgba(0, 0, 0, 0.5);
+        /* Shadow to separate from header/bg */
+    }
+
+    /* Mobile Table: Card View */
+    .table thead {
+        display: none;
+    }
+
+    .table tr {
+        display: block;
+        background: rgba(255, 255, 255, 0.03);
+        margin-bottom: 1rem;
+        padding: 1rem;
+        border-radius: 12px;
+        border: 1px solid rgba(255, 255, 255, 0.05);
+    }
+
+    .table td {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        padding: 0.5rem 0;
+        border: none;
+        border-bottom: 1px solid rgba(255, 255, 255, 0.02);
+        text-align: right;
+    }
+
+    .table td:last-child {
+        border-bottom: none;
+        justify-content: flex-end;
+        gap: 0.5rem;
+        padding-top: 1rem;
+    }
+
+    .table td::before {
+        content: attr(data-label);
+        font-weight: 600;
+        color: var(--text-muted);
+        text-align: left;
+        margin-right: 1rem;
+    }
+
+    .table td[data-label="Actions"]::before {
+        display: none;
+    }
+
+    /* Crypto Ticker - horizontal scroll */
+    .crypto-list {
+        padding-bottom: 0.5rem;
+    }
+
+    .crypto-item {
+        min-width: 130px;
+    }
+}

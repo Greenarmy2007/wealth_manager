@@ -1,0 +1,971 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport"
+        content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+    <meta name="theme-color" content="#0a0a0b">
+    <link rel="manifest" href="/static/manifest.json">
+    <link rel="apple-touch-icon" href="https://cdn-icons-png.flaticon.com/512/2489/2489756.png">
+    <title>WealthFlow | Premium Wealth Manager</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&display=swap" rel="stylesheet">
+    <link rel="stylesheet" href="/static/style.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/luxon@3.4.4/build/global/luxon.min.js"></script>
+    <script
+        src="https://cdn.jsdelivr.net/npm/chartjs-adapter-luxon@1.3.1/dist/chartjs-adapter-luxon.umd.min.js"></script>
+</head>
+
+<body>
+    <!-- Mobile Header -->
+    <div class="mobile-header">
+        <div class="logo" style="margin-bottom: 0;">WealthFlow</div>
+        <button class="mobile-toggle" onclick="toggleSidebar()">
+            <div class="bar"></div>
+            <div class="bar"></div>
+            <div class="bar"></div>
+        </button>
+    </div>
+    <div class="sidebar" id="sidebar">
+        <div class="logo">WealthFlow</div>
+        <a href="javascript:void(0)" class="nav-link active" onclick="showSection('dashboard')">Dashboard</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('transactions')">Transactions</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('daily-expenses')">Daily Expenses</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('accounts')">Accounts</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('investments')">Investments</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('crypto')">Crypto</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('assets')">Assets & Funds</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('clients')">Clients (Multi-Account)</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('discipline')">Wealth Discipline</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('debts')">Debts & Loans</a>
+        <a href="javascript:void(0)" class="nav-link" onclick="showSection('calendar')">Calendar</a>
+        <div style="margin-top: auto; padding: 1rem;">
+            <button class="btn" style="width: 100%; background: var(--danger);" onclick="logout()">Logout</button>
+        </div>
+    </div>
+
+    <div class="main-content">
+        <div class="header">
+            <h2>Overview</h2>
+            <div id="header-actions" style="display: flex; gap: 1rem; align-items: center;">
+                <select id="clientSelector" onchange="updateClientContext()" class="btn"
+                    style="background: var(--card-bg); color: var(--primary); border: 1px solid var(--primary); padding: 0.5rem;">
+                    <option value="">Personal Portfolio</option>
+                    <!-- Loaded via JS -->
+                </select>
+                <select id="currencySelector" onchange="updateCurrency()" class="btn"
+                    style="background: var(--card-bg); color: var(--text-main); border: 1px solid rgba(255,255,255,0.2); padding: 0.5rem;">
+                    <option value="USD">USD ($)</option>
+                    <option value="EUR">EUR (€)</option>
+                    <option value="GBP">GBP (£)</option>
+                    <option value="INR" selected>INR (₹)</option>
+                    <option value="JPY">JPY (¥)</option>
+                    <option value="CAD">CAD ($)</option>
+                    <option value="AUD">AUD ($)</option>
+                </select>
+                <button class="btn" onclick="openModal('transactionModal')">+ Transaction</button>
+                <button class="btn" onclick="openModal('assetModal')">+ Asset</button>
+                <button class="btn" onclick="openModal('debtModal')" style="background: #e91e63;">+ Debt/Loan</button>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboard-page" class="page-section">
+            <div class="grid">
+                <div class="card">
+                    <h3>Total Net Worth</h3>
+                    <div class="value" id="net-worth">$0.00</div>
+                    <div class="trend">+2.4% this month</div>
+                </div>
+                <div class="card">
+                    <h3>Cash Available</h3>
+                    <div class="value" id="cash-available">$0.00</div>
+                    <div class="trend">Liquid Funds</div>
+                </div>
+                <div class="card">
+                    <h3>Daily Expenses</h3>
+                    <div class="value" id="daily-expense">$0.00</div>
+                    <div class="trend" id="budget-status" style="margin-bottom: 0.5rem; font-size: 0.9rem;">No Budget
+                        Set</div>
+                    <div
+                        style="width: 100%; background: rgba(255,255,255,0.1); height: 6px; border-radius: 3px; overflow: hidden; margin-bottom: 0.5rem;">
+                        <div id="budget-progress"
+                            style="width: 0%; height: 100%; background: var(--success); transition: width 0.3s; box-shadow: 0 0 10px var(--success);">
+                        </div>
+                    </div>
+                    <div style="display: flex; gap: 0.5rem;">
+                        <button class="btn" style="font-size: 0.7rem; padding: 0.3rem 0.6rem;"
+                            onclick="openModal('budgetModal')">Set Budget</button>
+                        <button class="btn"
+                            style="font-size: 0.7rem; padding: 0.3rem 0.6rem; background: var(--accent);"
+                            onclick="transferToSavings()">Save Remaining</button>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Daily Savings</h3>
+                    <div class="value" id="daily-saving">$0.00</div>
+                </div>
+            </div>
+
+            <!-- Investment Portfolio Summary -->
+            <div class="grid" style="margin-bottom: 2rem;">
+                <div class="card" onclick="showSection('investments')" style="cursor: pointer;">
+                    <h3>📈 Stocks Portfolio</h3>
+                    <div class="value" id="stocks-total-value">$0.00</div>
+                    <div class="trend" id="stocks-gain-loss">—</div>
+                </div>
+                <div class="card" onclick="showSection('investments')" style="cursor: pointer;">
+                    <h3>📊 MF & SIPs</h3>
+                    <div class="value" id="mf-total-value">$0.00</div>
+                    <div class="trend" id="mf-gain-loss">—</div>
+                </div>
+                <div class="card">
+                    <h3>₿ Crypto Holdings</h3>
+                    <div class="value" id="crypto-total-value">$0.00</div>
+                    <div class="trend" id="crypto-gain-loss">—</div>
+                </div>
+            </div>
+
+            <div class="grid">
+                <div class="card">
+                    <h3>Wealth Distribution</h3>
+                    <canvas id="wealthChart"></canvas>
+                </div>
+                <div class="recent-transactions">
+                    <h3>Recent Activity</h3>
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Category</th>
+                                <th>Amount</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tx-table-body">
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Transactions Page -->
+        <div id="transactions-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem;">
+                    <h3>Transaction History</h3>
+                    <button class="btn" id="deleteSelectedBtn" onclick="deleteSelectedTransactions()"
+                        style="background: var(--danger); display: none;">
+                        Delete Selected (<span id="selectedCount">0</span>)
+                    </button>
+                </div>
+                <br>
+                <table class="table">
+                    <thead>
+                        <tr>
+                            <th style="width: 40px;">
+                                <input type="checkbox" id="selectAllTx" onchange="toggleAllTransactions()"
+                                    style="cursor: pointer;">
+                            </th>
+                            <th>Date</th>
+                            <th>Type</th>
+                            <th>Category</th>
+                            <th>Description</th>
+                            <th>Amount</th>
+                            <th style="width: 80px;">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="full-tx-table-body">
+                        <!-- Loaded via JS -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Daily Expenses Page -->
+        <div id="daily-expenses-page" class="page-section" style="display: none;">
+            <!-- Quick Add Expense Card -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <h3 style="margin-bottom: 1.5rem;">📝 Quick Add Today's Expense</h3>
+                <form id="quickExpenseForm" onsubmit="addQuickExpense(event)">
+                    <div class="quick-expense-grid">
+                        <div class="form-group">
+                            <label>Expense Name</label>
+                            <input type="text" id="quickExpenseName" placeholder="e.g., Lunch, Uber, Coffee" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Amount</label>
+                            <input type="number" step="0.01" id="quickExpenseAmount" placeholder="0.00" required>
+                        </div>
+                        <div class="form-group">
+                            <label>Category</label>
+                            <!-- Use datalist for suggestions but allow custom -->
+                            <input type="text" id="quickExpenseCategory" list="expense-categories"
+                                placeholder="Category" required>
+                            <datalist id="expense-categories">
+                                <option value="Food">
+                                <option value="Transport">
+                                <option value="Shopping">
+                                <option value="Entertainment">
+                                <option value="Bills">
+                                <option value="Health">
+                                <option value="Education">
+                                <option value="Other">
+                            </datalist>
+                        </div>
+                        <div class="form-group">
+                            <label>Account</label>
+                            <select id="quickExpenseAccount" class="account-dropdown"></select>
+                        </div>
+                        <button type="submit" class="btn" style="height: 42px; align-self: end;">+ Add</button>
+                    </div>
+                </form>
+            </div>
+
+            <!-- Today's Summary -->
+            <div class="grid" style="margin-bottom: 2rem;">
+                <div class="card">
+                    <h3>Today's Total</h3>
+                    <div class="value" id="today-total-expense" style="color: var(--danger);">$0.00</div>
+                    <div class="trend" id="today-expense-count">0 expenses</div>
+                </div>
+                <div class="card">
+                    <h3>Budget Remaining</h3>
+                    <div class="value" id="today-budget-remaining">$0.00</div>
+                    <div class="trend" id="today-budget-status">—</div>
+                </div>
+                <div class="card">
+                    <h3>Average per Expense</h3>
+                    <div class="value" id="today-avg-expense">$0.00</div>
+                    <div class="trend">This period</div>
+                </div>
+            </div>
+
+            <!-- Today's Expenses List -->
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>Today's Expenses</h3>
+                    <div style="color: var(--text-muted); font-size: 0.9rem;" id="today-date-display"></div>
+                </div>
+                <div id="today-expenses-list">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Accounts Page -->
+        <div id="accounts-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3>Financial Accounts</h3>
+                    <button class="btn" onclick="openModal('addAccountModal')">+ Create Account</button>
+                </div>
+                <div id="accounts-list-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Account Name</th>
+                                <th>Type</th>
+                                <th>Current Balance</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="accounts-table-body">
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Assets Page -->
+        <div id="assets-page" class="page-section" style="display: none;">
+            <div class="grid" id="assets-grid">
+                <!-- Loaded via JS -->
+            </div>
+        </div>
+
+        <!-- Investments Page -->
+        <div id="investments-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3>Stocks, Mutual Funds & SIPs</h3>
+                    <div>
+                        <button class="btn" style="background: var(--accent); margin-right: 1rem;"
+                            onclick="openQuickInvest()">+ Quick Invest</button>
+                        <button class="btn" onclick="refreshPrices()">Refresh Live Prices</button>
+                    </div>
+                </div>
+                <div id="investments-list"></div>
+            </div>
+        </div>
+
+        <!-- Crypto Page -->
+        <div id="crypto-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3>Crypto Portfolio</h3>
+                    <div>
+                        <button class="btn" style="background: var(--accent); margin-right: 1rem;"
+                            onclick="openBuyCrypto()">+ Buy Crypto</button>
+                        <button class="btn" onclick="refreshCryptoPrices()">🔄 Refresh Prices</button>
+                    </div>
+                </div>
+                <div id="crypto-portfolio"></div>
+            </div>
+
+            <!-- Popular Coins Section -->
+            <div class="card" style="margin-top: 2rem;">
+                <h3 style="margin-bottom: 1.5rem;">🔥 Popular Coins - Live Prices</h3>
+                <div id="popular-coins-grid"
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+
+            <!-- Stablecoins Section -->
+            <div class="card" style="margin-top: 2rem;">
+                <h3 style="margin-bottom: 1.5rem;">💵 Stablecoins - Live Prices</h3>
+                <div id="stablecoins-grid"
+                    style="display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem;">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Debts Page -->
+        <div id="debts-page" class="page-section" style="display: none;">
+            <div class="grid">
+                <div class="card">
+                    <h3>Money Owed to Me (Lent)</h3>
+                    <div id="lent-list"></div>
+                </div>
+                <div class="card">
+                    <h3>Money I Owe (Borrowed)</h3>
+                    <div id="borrowed-list"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Calendar Page -->
+        <div id="calendar-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3 id="calendar-month">Month Year</h3>
+                    <div>
+                        <button class="btn" onclick="changeMonth(-1)">Prev</button>
+                        <button class="btn" onclick="changeMonth(1)">Next</button>
+                    </div>
+                </div>
+                <div id="calendar-grid" style="display: grid; grid-template-columns: repeat(7, 1fr); gap: 0.5rem;">
+                    <!-- JS Generated -->
+                </div>
+                <div id="day-details"
+                    style="margin-top: 2rem; display: none; border-top: 1px solid rgba(255,255,255,0.1); padding-top: 1rem;">
+                    <h3 id="selected-date">Details</h3>
+                    <div id="day-transactions"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Clients Page -->
+        <div id="clients-page" class="page-section" style="display: none;">
+            <div class="card">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+                    <h3>Managed Client Portfolios</h3>
+                    <button class="btn" onclick="openModal('addClientModal')">+ New Client</button>
+                </div>
+                <div id="clients-list-container">
+                    <table class="table">
+                        <thead>
+                            <tr>
+                                <th>Client Name</th>
+                                <th>Risk profile</th>
+                                <th>Horizon</th>
+                                <th>Monthly Stop Loss</th>
+                                <th>Goal Progress</th>
+                                <th>Status</th>
+                                <th>Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="clients-table-body">
+                            <!-- Loaded via JS -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Road to Freedom Page (Simplified) -->
+        <div id="discipline-page" class="page-section" style="display: none;">
+            <div style="text-align: center; margin-bottom: 2rem;">
+                <h2 style="color: var(--primary); font-size: 2rem; margin-bottom: 0.5rem;">🎯 FREEDOM TARGETS</h2>
+                <div class="trend" style="font-size: 1rem;">Track your journey to financial freedom.</div>
+            </div>
+
+            <!-- Current Net Worth (Big Display) -->
+            <div class="card"
+                style="text-align: center; padding: 2rem; margin-bottom: 2rem; background: linear-gradient(135deg, rgba(0,229,255,0.1), rgba(124,77,255,0.1));">
+                <div style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 0.5rem;">YOUR CURRENT NET WORTH
+                </div>
+                <div class="value" id="current-net-worth-display"
+                    style="font-size: 3rem; color: var(--primary); text-shadow: 0 0 20px rgba(0,229,255,0.3);">₹0</div>
+                <div class="trend" style="margin-top: 0.5rem;">Keep building your wealth! 💪</div>
+            </div>
+
+            <!-- Goals Management -->
+            <div class="card" style="margin-bottom: 2rem;">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.5rem;">
+                    <h3>🎯 My Freedom Targets</h3>
+                    <button class="btn" onclick="openModal('addFireGoalModal')">+ Add Target</button>
+                </div>
+                <div id="fire-goals-list"
+                    style="display: grid; gap: 1rem; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));">
+                    <!-- Loaded via JS -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Asset Details Page -->
+        <div id="asset-details-page" class="page-section" style="display: none;">
+            <div style="margin-bottom: 2rem; display: flex; align-items: center; gap: 1rem;">
+                <button class="btn" onclick="showSection('investments')"
+                    style="background: rgba(255,255,255,0.1); color: white; padding: 0.5rem 1rem;">← Back</button>
+                <h2 id="detail-asset-name">Asset Name</h2>
+            </div>
+
+            <div class="grid" style="margin-bottom: 2rem;">
+                <div class="card">
+                    <h3>Total Invested</h3>
+                    <div class="value" id="detail-total-invested">$0.00</div>
+                    <div class="trend" id="detail-avg-price">Avg Price: $0.00</div>
+                </div>
+                <div class="card">
+                    <h3>Current Value</h3>
+                    <div class="value" id="detail-current-value" style="color: var(--primary);">$0.00</div>
+                    <div class="trend" id="detail-market-price">Market Price: $0.00</div>
+                </div>
+                <div class="card">
+                    <h3>Overall Profit</h3>
+                    <div class="value" id="detail-profit-loss">$0.00</div>
+                    <div class="trend" id="detail-roi">0.00% Return</div>
+                </div>
+            </div>
+
+            <div class="grid" style="grid-template-columns: 2fr 1fr; gap: 2rem;">
+                <div class="card">
+                    <h3>Growth Performance</h3>
+                    <div style="height: 300px;">
+                        <canvas id="assetGrowthChart"></canvas>
+                    </div>
+                </div>
+                <div class="card">
+                    <h3>Purchase History</h3>
+                    <div style="max-height: 300px; overflow-y: auto;">
+                        <table class="table" style="font-size: 0.9rem;">
+                            <thead>
+                                <tr>
+                                    <th>Date</th>
+                                    <th>Amount</th>
+                                </tr>
+                            </thead>
+                            <tbody id="detail-history-list">
+                                <!-- Loaded via JS -->
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modals -->
+    <div id="transactionModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('transactionModal')">&times;</span>
+            <h2>Add Transaction</h2>
+            <form id="txForm" onsubmit="submitTransaction(event)">
+                <div class="form-group">
+                    <label>Account</label>
+                    <select id="txAccount" class="account-dropdown"></select>
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="txType">
+                        <option value="expense">Expense</option>
+                        <option value="critical_expense" style="color: #ff9800;">Important Expense (Non-Budget)</option>
+                        <option value="income">Income</option>
+                        <option value="saving">Saving</option>
+                        <option value="sip">SIP Investment</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Category</label>
+                    <input type="text" id="txCategory" placeholder="e.g. Food, Salary, MF">
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" step="0.01" id="txAmount" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="addAccountModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addAccountModal')">&times;</span>
+            <h2>Create New Account</h2>
+            <form id="addAccountForm" onsubmit="submitAccount(event)">
+                <div class="form-group">
+                    <label>Account Name</label>
+                    <input type="text" id="accName" placeholder="e.g. HDFC Savings, Cash Wallet" required>
+                </div>
+                <div class="form-group">
+                    <label>Account Type</label>
+                    <select id="accType">
+                        <option value="Cash">Cash</option>
+                        <option value="Savings">Savings</option>
+                        <option value="Checking">Checking</option>
+                        <option value="Investment">Investment</option>
+                        <option value="Credit Card">Credit Card</option>
+                        <option value="Other">Other</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Initial Balance</label>
+                    <input type="number" step="0.01" id="accBalance" value="0.00" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Create Account</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="assetModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('assetModal')">&times;</span>
+            <h2>Add Asset</h2>
+            <form id="assetForm" onsubmit="submitAsset(event)">
+                <div class="form-group">
+                    <label>Associated Account</label>
+                    <select id="assetAccount" class="account-dropdown"></select>
+                </div>
+                <div class="form-group">
+                    <label>Name</label>
+                    <input type="text" id="assetName" placeholder="e.g. Gold, House, Rainy Day Fund">
+                </div>
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="assetType" onchange="toggleTickerField()">
+                        <option value="physical">Physical Asset</option>
+                        <option value="stock">Stock</option>
+                        <option value="mutual_fund">Mutual Fund</option>
+                        <option value="sip">SIP Investment</option>
+                        <option value="crypto">Crypto</option>
+                        <option value="cash_fund">Cash Fund</option>
+                    </select>
+                </div>
+                <div class="form-group" id="tickerField" style="display: none;">
+                    <label>Ticker Symbol (e.g. RELIANCE.NS)</label>
+                    <input type="text" id="assetTicker" placeholder="Symbol for Live Updates">
+                </div>
+                <div class="form-group">
+                    <label>Price Per Unit</label>
+                    <input type="number" step="0.01" id="assetPricePerUnit" placeholder="Price per unit"
+                        oninput="calculateAssetFields('price')">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Purchase price per unit (optional for
+                        stocks/MF)</small>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" step="0.0001" id="assetQty" value="1"
+                        oninput="calculateAssetFields('quantity')">
+                </div>
+                <div class="form-group">
+                    <label>Total Value</label>
+                    <input type="number" step="0.01" id="assetValue" required oninput="calculateAssetFields('value')">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Current total value of asset</small>
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Save Asset</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="budgetModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('budgetModal')">&times;</span>
+            <h2>Set Daily Budget</h2>
+            <form id="budgetForm" onsubmit="submitBudget(event)">
+                <div class="form-group">
+                    <label>Daily Limit Amount</label>
+                    <input type="number" step="0.01" id="budgetAmount" required>
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Set Budget</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="debtModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('debtModal')">&times;</span>
+            <h2>Add Debt / Loan</h2>
+            <form id="debtForm" onsubmit="submitDebt(event)">
+                <div class="form-group">
+                    <label>Type</label>
+                    <select id="debtType">
+                        <option value="lent">I Lent Money (Receivable)</option>
+                        <option value="borrowed">I Borrowed Money (Payable)</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Person / Entity Name</label>
+                    <input type="text" id="debtName" placeholder="e.g. John Doe, Bank Loan" required>
+                </div>
+                <div class="form-group">
+                    <label>Amount</label>
+                    <input type="number" step="0.01" id="debtAmount" required>
+                </div>
+                <div class="form-group">
+                    <label>Description / Due Date</label>
+                    <input type="text" id="debtDesc" placeholder="Optional notes">
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Save</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="sellAssetModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('sellAssetModal')">&times;</span>
+            <h2>Sell Asset</h2>
+            <form id="sellAssetForm" onsubmit="submitSellAsset(event)">
+                <div class="form-group">
+                    <label>Asset Name</label>
+                    <input type="text" id="sellAssetName" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+                <div class="form-group">
+                    <label>Available Quantity</label>
+                    <input type="text" id="sellAssetAvailable" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+                <div class="form-group">
+                    <label>Quantity to Sell</label>
+                    <input type="number" step="0.0001" id="sellQuantity" required>
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Enter how many units you want to
+                        sell</small>
+                </div>
+                <div class="form-group">
+                    <label>Current Market Price (per unit)</label>
+                    <input type="text" id="sellMarketPrice" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+                <div class="form-group">
+                    <label>Sell Price (per unit) - Optional</label>
+                    <input type="number" step="0.01" id="sellCustomPrice" placeholder="Leave empty to use market price">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Set a custom price for limit
+                        order</small>
+                </div>
+                <div style="background: rgba(0,255,157,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <div style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 0.5rem;">Estimated Proceeds:
+                    </div>
+                    <div id="sellEstimatedProceeds"
+                        style="font-size: 1.5rem; font-weight: bold; color: var(--success);">$0.00</div>
+                </div>
+                <input type="hidden" id="sellAssetId">
+                <button type="submit" class="btn" style="width: 100%; background: var(--success);">Confirm Sale</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="buyCryptoModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('buyCryptoModal')">&times;</span>
+            <h2>Buy Crypto</h2>
+            <form id="buyCryptoForm" onsubmit="submitBuyCrypto(event)">
+                <div class="form-group">
+                    <label>Select Coin</label>
+                    <select id="cryptoCoinSelect" onchange="onCryptoSelectChange()">
+                        <option value="">Choose a coin...</option>
+                        <optgroup label="Popular Coins">
+                            <option value="bitcoin">Bitcoin (BTC)</option>
+                            <option value="ethereum">Ethereum (ETH)</option>
+                            <option value="binancecoin">Binance Coin (BNB)</option>
+                            <option value="solana">Solana (SOL)</option>
+                            <option value="ripple">XRP (XRP)</option>
+                            <option value="cardano">Cardano (ADA)</option>
+                            <option value="dogecoin">Dogecoin (DOGE)</option>
+                            <option value="polkadot">Polkadot (DOT)</option>
+                            <option value="avalanche-2">Avalanche (AVAX)</option>
+                        </optgroup>
+                        <optgroup label="Stablecoins">
+                            <option value="tether">Tether (USDT)</option>
+                            <option value="usd-coin">USD Coin (USDC)</option>
+                            <option value="binance-usd">Binance USD (BUSD)</option>
+                            <option value="dai">Dai (DAI)</option>
+                        </optgroup>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label>Current Price (per coin)</label>
+                    <input type="text" id="cryptoCurrentPrice" readonly style="background: rgba(255,255,255,0.05);">
+                </div>
+                <div style="background: rgba(124,77,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 1rem;">
+                    <div style="font-size: 0.9rem; color: var(--text-muted);">
+                        💡 Enter price + quantity, or leave price empty to use current market price
+                    </div>
+                </div>
+                <div class="form-group">
+                    <label>Purchase Price (per coin) - Optional</label>
+                    <input type="number" step="0.00000001" id="cryptoPricePerCoin"
+                        placeholder="Leave empty for current price" oninput="calculateCryptoFields('price')">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Your purchase price (if different from
+                        current)</small>
+                </div>
+                <div class="form-group">
+                    <label>Quantity</label>
+                    <input type="number" step="0.00000001" id="cryptoQuantity" placeholder="How many coins" required
+                        oninput="calculateCryptoFields('quantity')">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Number of coins to buy</small>
+                </div>
+                <div class="form-group">
+                    <label>Total Amount</label>
+                    <input type="number" step="0.01" id="cryptoTotalAmount" placeholder="Total investment"
+                        oninput="calculateCryptoFields('amount')">
+                    <small style="color: var(--text-muted); font-size: 0.8rem;">Total money spent</small>
+                </div>
+                <input type="hidden" id="cryptoCoinId">
+                <input type="hidden" id="cryptoCoinSymbol">
+                <button type="submit" class="btn" style="width: 100%;">Buy Crypto</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="addClientModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addClientModal')">&times;</span>
+            <h2>Onboard New Client</h2>
+            <form id="addClientForm" onsubmit="submitClient(event)">
+                <div class="form-group">
+                    <label>Client Name / Entity</label>
+                    <input type="text" id="clName" required>
+                </div>
+                <div class="form-group">
+                    <label>Risk Profile</label>
+                    <select id="clRisk">
+                        <option value="Conservative">Conservative (Capital Preservation)</option>
+                        <option value="Moderate" selected>Moderate (Growth)</option>
+                        <option value="Aggressive">Aggressive (High Alpha)</option>
+                    </select>
+                </div>
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Initial Investment ($)</label>
+                        <input type="number" step="0.01" id="clInitialInvestment" value="10000"
+                            oninput="calculateProjectedGoal()">
+                        <small style="color: var(--text-muted);">Starting capital for this client</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Investment Duration (Months)</label>
+                        <input type="number" id="clDurationMonths" value="12" min="1"
+                            oninput="calculateProjectedGoal()">
+                        <small style="color: var(--text-muted);">Target investment horizon</small>
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Monthly Target Return (%)</label>
+                        <div style="display: flex; gap: 0.5rem; align-items: center;">
+                            <input type="number" step="0.1" id="clTargetMin" value="1.5" placeholder="Min"
+                                oninput="calculateProjectedGoal()" style="width: 50%;">
+                            <span style="color: var(--text-muted);">to</span>
+                            <input type="number" step="0.1" id="clTargetMax" value="3.0" placeholder="Max"
+                                oninput="calculateProjectedGoal()" style="width: 50%;">
+                        </div>
+                        <small style="color: var(--text-muted);">Compounded monthly</small>
+                    </div>
+                    <div class="form-group">
+                        <label>Monthly Stop Loss (%)</label>
+                        <input type="number" step="0.1" id="clStopLossPct" value="5.0" placeholder="e.g. 5%"
+                            oninput="calculateProjectedGoal()">
+                        <small style="color: var(--text-muted);">Risk exit per month</small>
+                    </div>
+                </div>
+
+                <div class="form-group"
+                    style="background: rgba(0,229,255,0.05); padding: 1rem; border-radius: 8px; border: 1px solid rgba(0,229,255,0.2);">
+                    <label style="color: var(--primary); font-weight: bold;">Calculated Target Wealth Goal ($)</label>
+                    <input type="number" step="0.01" id="clTargetAmount" readonly
+                        style="background: transparent; border: none; font-size: 1.5rem; color: white; padding: 0.5rem 0; font-weight: bold; width: 100%;">
+                    <div id="projection-info" style="font-size: 0.8rem; color: var(--text-muted); margin-top: 0.5rem;">
+                        Projected based on Max Monthly Return
+                    </div>
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%">Confirm Onboarding</button>
+            </form>
+        </div>
+    </div>
+
+    <div id="quickInvestModal" class="modal">
+        <div class="modal-content" style="width: 650px;">
+            <span class="close" onclick="closeModal('quickInvestModal')">&times;</span>
+            <h2>Quick Invest / SIP</h2>
+            <form id="quickInvestForm" onsubmit="submitQuickInvest(event)">
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Funding Account</label>
+                        <select id="investAccount" class="account-dropdown"></select>
+                    </div>
+                    <div class="form-group">
+                        <label>Select Investment</label>
+                        <select id="investAssetSelect" onchange="onInvestSelectChange()">
+                            <option value="new">+ New Investment</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Investment Date</label>
+                    <input type="date" id="investDate" required>
+                </div>
+
+                <div id="newInvestFields" style="display: none; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Name</label>
+                        <input type="text" id="investName" placeholder="e.g. Nifty 50 Index Fund">
+                    </div>
+                    <div class="form-group">
+                        <label>Type</label>
+                        <select id="investType" onchange="toggleInvestTicker()">
+                            <option value="mutual_fund">Mutual Fund</option>
+                            <option value="sip">SIP Investment</option>
+                            <option value="stock">Stock</option>
+                        </select>
+                    </div>
+                    <div class="form-group" id="investTickerField" style="display: none; grid-column: span 2;">
+                        <label>Ticker (e.g. RELIANCE.NS)</label>
+                        <input type="text" id="investTicker">
+                    </div>
+                </div>
+
+                <div
+                    style="background: rgba(124,77,255,0.1); padding: 1rem; border-radius: 8px; margin-bottom: 1rem; grid-column: span 2;">
+                    <div style="font-size: 0.9rem; color: var(--text-muted);">
+                        💡 Enter any 2 values, the 3rd will be calculated automatically
+                    </div>
+                </div>
+
+                <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem;">
+                    <div class="form-group">
+                        <label>Price Per Unit / Share</label>
+                        <input type="number" step="0.01" id="investPricePerUnit" placeholder="Price per share"
+                            oninput="calculateInvestFields('price')">
+                    </div>
+                    <div class="form-group">
+                        <label>Quantity / Units</label>
+                        <input type="number" step="0.0001" id="investQty" placeholder="How many shares/units"
+                            oninput="calculateInvestFields('quantity')">
+                    </div>
+                </div>
+
+                <div class="form-group">
+                    <label>Total Amount Invested</label>
+                    <input type="number" step="0.01" id="investAmount" placeholder="Total money spent"
+                        oninput="calculateInvestFields('amount')">
+                </div>
+
+                <button type="submit" class="btn" style="width: 100%">Record Investment</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Auth Overlay -->
+    <div id="authOverlay" class="modal"
+        style="display: none; background: rgba(0,0,0,0.9); z-index: 10000; align-items: center; justify-content: center;">
+        <div class="modal-content"
+            style="width: 400px; border: 1px solid var(--primary); box-shadow: 0 0 20px var(--primary);">
+            <div id="loginFormSection">
+                <h2 style="text-align: center; margin-bottom: 2rem;">Welcome to WealthFlow</h2>
+                <form onsubmit="handleLogin(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="loginUsername" required style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" required style="width: 100%;">
+                    </div>
+                    <button type="submit" class="btn" style="width: 100%; margin-top: 1rem;">Login</button>
+                    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
+                        Don't have an account? <a href="javascript:void(0)" onclick="toggleAuthForm('register')"
+                            style="color: var(--primary);">Register
+                            here</a>
+                    </p>
+                </form>
+            </div>
+
+            <div id="registerFormSection" style="display: none;">
+                <h2 style="text-align: center; margin-bottom: 2rem;">Create Your Account</h2>
+                <form onsubmit="handleRegister(event)">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="regUsername" required style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="regPassword" required style="width: 100%;">
+                    </div>
+                    <div class="form-group">
+                        <label>Confirm Password</label>
+                        <input type="password" id="regConfirmPassword" required style="width: 100%;">
+                    </div>
+                    <button type="submit" class="btn"
+                        style="width: 100%; margin-top: 1rem; background: var(--success); color: #000;">Register</button>
+                    <p style="text-align: center; margin-top: 1.5rem; font-size: 0.9rem; color: var(--text-muted);">
+                        Already have an account? <a href="javascript:void(0)" onclick="toggleAuthForm('login')"
+                            style="color: var(--primary);">Login
+                            here</a>
+                    </p>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <div id="addFireGoalModal" class="modal">
+        <div class="modal-content">
+            <span class="close" onclick="closeModal('addFireGoalModal')">&times;</span>
+            <h2>Add Freedom Target</h2>
+            <form id="fireGoalForm" onsubmit="submitFireGoal(event)">
+                <div class="form-group">
+                    <label>Goal Name</label>
+                    <input type="text" id="fireName" placeholder="e.g. Lean FIRE, Fat FIRE, Dream Home" required>
+                </div>
+                <div class="form-group">
+                    <label>Description (Optional)</label>
+                    <textarea id="fireDescription" rows="3" placeholder="Add more details about this goal..."
+                        style="width: 100%; padding: 0.75rem; border-radius: 8px; background: rgba(255,255,255,0.05); border: 1px solid rgba(255,255,255,0.1); color: white; font-family: inherit; resize: vertical;"></textarea>
+                    <small style="color: var(--text-muted)">E.g., "Save for early retirement at age 45" or "Buy a house
+                        in Mumbai"</small>
+                </div>
+                <div class="form-group">
+                    <label>Target Amount</label>
+                    <input type="number" step="0.01" id="fireTargetAmount" required>
+                </div>
+                <div class="form-group">
+                    <label>Current Saved (Optional Override)</label>
+                    <input type="number" step="0.01" id="fireCurrentSaved" placeholder="Leave blank to use Net Worth">
+                    <small style="color: var(--text-muted)">If 0, we'll track this against your total Net Worth.</small>
+                </div>
+                <div class="form-group">
+                    <label>Target Date (Optional)</label>
+                    <input type="date" id="fireTargetDate">
+                </div>
+                <button type="submit" class="btn" style="width: 100%">Set Target</button>
+            </form>
+        </div>
+    </div>
+
+    <script src="/static/script.js"></script>
+</body>
+
+</html>
